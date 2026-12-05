@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-kraft: var(--kraft);
+  --color-kraft-soft: var(--kraft-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:root {
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-2: #f6f4f0;
+  --ink: #1d2321;
+  --muted: #66716d;
+  --line: #e3dfd8;
+  --accent: #0f7a86;
+  --accent-soft: #dcefef;
+  --accent-ink: #0b5c65;
+  --on-accent: #ffffff;
+  --kraft: #a86f32;
+  --kraft-soft: #f4e7d6;
+  --ok: #2f7d4a;
+  --ok-soft: #e0f0e4;
+  --warn: #9a5c00;
+  --warn-soft: #fbedd5;
+  --bad: #b42318;
+  --bad-soft: #fbe4e1;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1413;
+    --surface: #161d1c;
+    --surface-2: #1c2524;
+    --ink: #e6eeeb;
+    --muted: #94a39f;
+    --line: #283331;
+    --accent: #4cbcc8;
+    --accent-soft: #163a3e;
+    --accent-ink: #8fdbe3;
+    --on-accent: #0b1f22;
+    --kraft: #d9a467;
+    --kraft-soft: #3a2b1b;
+    --ok: #6cc28a;
+    --ok-soft: #1b3424;
+    --warn: #e8b04f;
+    --warn-soft: #3b2d12;
+    --bad: #f08a7e;
+    --bad-soft: #3d1d1a;
+    color-scheme: dark;
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in {
+  animation: toast-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-in { animation: none; }
+  .animate-spin { animation-duration: 2.5s; }
+}

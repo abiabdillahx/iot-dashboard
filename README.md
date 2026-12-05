@@ -1,0 +1,76 @@
+# Catfeed Dashboard
+
+Dashboard web (React) untuk alat tempat makan dan minum kucing. ThingsBoard tetap jadi backend:
+perangkat, MQTT, rule engine, alarm, dan Telegram. Web ini hanya membaca dan mengirim perintah lewat REST API ThingsBoard.
+
+```
+ESP32 ──MQTT TLS──► ThingsBoard ◄──REST (HTTPS)── Catfeed Dashboard
+```
+
+## Menjalankan
+
+Butuh Node.js 20 atau lebih baru.
+
+```bash
+npm install
+cp .env.example .env      # lalu isi VITE_TB_URL dan nama perangkat
+npm run dev               # buka http://localhost:5173
+```
+
+Belum punya perangkat atau server? Klik **Coba mode demo** di halaman login. Mode demo meniru perangkat
+dan aturan firmware di browser, cocok untuk mencoba tampilan dan untuk presentasi cadangan.
+
+Build untuk hosting (Vercel, Netlify, GitHub Pages):
+
+```bash
+npm run build             # hasil di folder dist/
+```
+
+## Isi dashboard
+
+| Kartu | Isi | Sumber data |
+|---|---|---|
+| Kontrol | Saklar mode otomatis, tombol Kasih makan dan Kasih minum, pemberian hari ini, perintah terakhir | Shared attribute `mode_otomatis`, RPC `kasihMakan` / `kasihMinum` |
+| Makan hari ini | Status tiap jadwal (sudah, gagal, terlewat, nanti) dan garis waktu 24 jam | Telemetri event makan + atribut `jadwal` |
+| Pemberian terakhir | Kapan, porsi keluar, sisa sebelumnya, status air | Telemetri `porsi_g`, `sisa_g`, `air_status` |
+| Box pakan | Suhu, RH, grafik 24 jam rata-rata per jam | Telemetri `temp_box`, `rh_box` |
+| Alarm aktif | Alarm dari rule engine | `/api/alarm` |
+| Riwayat dan nafsu makan | Grafik sisa (% porsi) dan tabel 30 hari, ekspor CSV | Telemetri event makan |
+| Pengaturan jadwal | Ubah jam makan dan porsi, cek apakah perangkat sudah menerapkan | Shared attribute `jadwal`, `porsi_g`; client attribute `jadwal_perangkat`, `porsi_g_perangkat` |
+
+Data diambil ulang tiap 10 detik (nilai terkini, atribut, alarm) dan tiap 60 detik (grafik dan riwayat).
+
+## Yang perlu disiapkan di ThingsBoard
+
+1. **Device** dengan nama sesuai `VITE_TB_DEVICE_NAME` (misalnya `catfeed-01`), memakai token dari `secrets.h` firmware.
+2. **Customer** "Pemilik", lalu **assign device** ke Customer itu dan buat **user** untuk pemilik. Login di dashboard memakai akun user ini, bukan akun tenant admin.
+3. **Shared attribute** awal di device: `mode_otomatis = true`, `jadwal = ["07:00","14:00","19:00"]`, `porsi_g = 30`.
+4. **Rule chain** untuk alarm dan Telegram (PRD 3.7), dan aturan sinkronisasi failsafe (PRD bagian 2).
+
+## Kalau browser menolak (CORS)
+
+Gejala: login gagal dengan pesan "Tidak bisa menghubungi server ThingsBoard", dan di console browser ada error CORS.
+
+- Saat pengembangan: isi `VITE_TB_PROXY=true` di `.env`, lalu jalankan ulang `npm run dev`. Permintaan diteruskan lewat Vite.
+- Saat sudah di-hosting: izinkan domain dashboard di pengaturan CORS server ThingsBoard (`spring.mvc.cors` di `thingsboard.yml`). Ini hanya bisa kalau kalian mengelola server ThingsBoard sendiri.
+
+## Catatan keamanan (untuk analisis ancaman)
+
+- Login memakai akun Customer ThingsBoard. Token disimpan di `sessionStorage`, jadi hilang saat tab ditutup. Tidak ada kredensial yang ditanam di kode.
+- File `.env` hanya berisi alamat server dan nama perangkat, bukan rahasia. Tetap jangan di-commit.
+- Perintah dikirim sebagai RPC **non-persistent** dengan timeout 5 detik, jadi tidak ada perintah makan yang tertunda lalu jalan berjam-jam kemudian.
+- Firmware tetap memvalidasi semua perintah (mode, batas harian, jeda). Tombol yang dinonaktifkan di web hanya kenyamanan, bukan pengaman.
+- **Batasan:** di ThingsBoard Community Edition, semua user di Customer yang sama bisa memanggil API kontrol. Akses "lihat saja" untuk pet sitter tidak bisa dijamin dengan menyembunyikan tombol. Untuk pet sitter, pakai dashboard publik ThingsBoard yang read-only.
+
+## Struktur
+
+```
+src/
+  api/thingsboard.js   klien REST ThingsBoard (login, telemetri, atribut, RPC, alarm)
+  api/demo.js          perangkat tiruan untuk mode demo
+  api/config.js        variabel .env dan batas dari firmware
+  lib/hooks.js         pengambilan data berkala
+  lib/derive.js        status jadwal hari ini, online/offline, mode
+  lib/format.js        format waktu, angka, jadwal, CSV
+  components/          kartu-kartu dashboard
+```
