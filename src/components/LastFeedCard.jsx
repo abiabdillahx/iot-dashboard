@@ -1,5 +1,6 @@
 import { Droplets, History, Utensils } from 'lucide-react'
-import { AIR_LABEL, SUMBER_LABEL, angka, gram, relatif, waktuLengkap } from '../lib/format'
+import { AIR_LABEL, SUMBER_LABEL, angka, detik, gram, kiraGram, relatif, waktuLengkap } from '../lib/format'
+import { LOADCELL } from '../api/config'
 import { Badge, Card, Empty } from './ui'
 
 function Stat({ label, value, sub }) {
@@ -34,22 +35,42 @@ export default function LastFeedCard({ view, now, className }) {
               {e.status_makan === 'gagal' && <Badge tone="bad">Gagal</Badge>}
             </p>
           </div>
+          {LOADCELL ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Stat
+                label="Porsi keluar (ditimbang)"
+                value={gram(e.porsi_g)}
+                sub={[
+                  e.target_porsi_g ? `target ${angka(e.target_porsi_g)} g` : null,
+                  e.durasi_buka_ms != null ? `pintu ${detik(e.durasi_buka_ms)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+              <Stat
+                label="Sisa sebelumnya"
+                value={gram(e.sisa_g)}
+                sub={
+                  e.target_porsi_g && e.sisa_g != null
+                    ? `${Math.round((e.sisa_g / e.target_porsi_g) * 100)}% dari porsi`
+                    : null
+                }
+              />
+            </div>
+          ) : (
           <div className="grid grid-cols-2 gap-2">
             <Stat
-              label="Porsi keluar"
-              value={gram(e.porsi_g)}
+              label="Porsi (perkiraan)"
+              value={kiraGram(e.porsi_g)}
               sub={e.target_porsi_g ? `target ${angka(e.target_porsi_g)} g` : null}
             />
             <Stat
-              label="Sisa sebelumnya"
-              value={gram(e.sisa_g)}
-              sub={
-                e.target_porsi_g && e.sisa_g != null
-                  ? `${Math.round((e.sisa_g / e.target_porsi_g) * 100)}% dari porsi`
-                  : null
-              }
+              label="Pintu dibuka"
+              value={detik(e.durasi_buka_ms)}
+              sub={view.laju ? `takaran ${angka(view.laju)} g/dtk` : 'takaran belum dikalibrasi'}
             />
           </div>
+          )}
         </>
       )}
       {air && (

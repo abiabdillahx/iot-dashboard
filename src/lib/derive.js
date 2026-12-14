@@ -45,6 +45,11 @@ export function derive(data, now) {
 
   const jadwal = parseJadwal(shared.jadwal ?? client.jadwal_perangkat ?? [7, 14, 19])
   const porsi = Number(shared.porsi_g ?? client.porsi_g_perangkat ?? 30)
+  // takaran waktu: laju pakan hasil kalibrasi (g/detik). null = belum dikalibrasi
+  const lajuRaw = Number(shared.laju_g_per_s ?? client.laju_g_per_s_perangkat)
+  const laju = Number.isFinite(lajuRaw) && lajuRaw > 0 ? lajuRaw : null
+  const devLaju = Number(client.laju_g_per_s_perangkat)
+  const lajuSynced = client.laju_g_per_s_perangkat === undefined || laju == null || devLaju === laju
 
   const s0 = startOfDay(now)
   const todayEvents = events.filter((e) => e.ts >= s0)
@@ -61,6 +66,10 @@ export function derive(data, now) {
     modeSynced: deviceMode === undefined || deviceMode === otomatis,
     jadwal,
     porsi,
+    laju,
+    lajuSynced,
+    /** lama pintu dibuka untuk 1 porsi, dalam ms (null kalau belum dikalibrasi) */
+    durasiPorsiMs: laju ? Math.round((porsi / laju) * 1000) : null,
     slots: todaySlots(jadwal, todayEvents, now, otomatis),
     alarms: data.alarms || [],
     box24: data.box24 || [],

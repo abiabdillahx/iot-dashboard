@@ -1,4 +1,5 @@
 // Format waktu, angka, jadwal, dan ekspor CSV.
+import { LOADCELL } from '../api/config'
 
 export function parseValue(v) {
   if (typeof v !== 'string') return v
@@ -52,6 +53,11 @@ export function relatif(ts, now = Date.now()) {
 const fmtNum = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
 export const angka = (v) => (v == null || Number.isNaN(Number(v)) ? '–' : fmtNum.format(Number(v)))
 export const gram = (v) => (v == null ? '–' : `${angka(v)} g`)
+/** Gram hasil perkiraan takaran waktu (bukan hasil timbang). */
+export const kiraGram = (v) => (v == null ? '–' : `± ${angka(v)} g`)
+/** Porsi: hasil timbang (varian load cell) atau perkiraan dari takaran waktu (varian normal). */
+export const porsiTeks = (v) => (LOADCELL ? gram(v) : kiraGram(v))
+export const detik = (ms) => (ms == null || Number.isNaN(Number(ms)) ? '–' : `${angka(Number(ms) / 1000)} dtk`)
 
 /** Pesan untuk RPC yang gagal sampai ke perangkat. */
 export function rpcErrorText(e) {
@@ -116,7 +122,7 @@ export function groupEvents(series) {
 }
 
 export function toCSV(events) {
-  const cols = ['status_makan', 'porsi_g', 'target_porsi_g', 'sisa_g', 'sumber', 'air_status', 'mode_aktif']
+  const cols = ['status_makan', 'porsi_g', 'target_porsi_g', 'durasi_buka_ms', ...(LOADCELL ? ['sisa_g'] : []), 'sumber', 'air_status', 'mode_aktif']
   const esc = (v) => {
     const s = v == null ? '' : String(v)
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s

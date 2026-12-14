@@ -1,7 +1,7 @@
 // Mode demo: meniru ThingsBoard + firmware di memori, tanpa server.
 // Bentuk data dan aturan penolakan perintah sama dengan perangkat asli.
 
-import { MAX_PEMBERIAN_HARIAN } from './config'
+import { LOADCELL, MAX_PEMBERIAN_HARIAN } from './config'
 import { hhmm, parseJadwal, startOfDay } from '../lib/format'
 
 const MIN = 60e3
@@ -11,6 +11,19 @@ const D = 24 * H
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const rnd = (a, b) => a + Math.random() * (b - a)
 const r1 = (x) => Math.round(x * 10) / 10
+const LAJU = 10.6 // g/detik, hasil "kalibrasi" demo
+
+/** Porsi + sisa sesuai varian: normal = perkiraan dari waktu, testing = hasil timbang load cell. */
+function hasilMakan(target, laju, gagal = false) {
+  const durasi = Math.round((target / laju) * 1000)
+  if (gagal) return { porsi_g: LOADCELL ? 8.4 : 0, durasi_buka_ms: durasi, ...(LOADCELL ? { sisa_g: r1(rnd(1, 6)) } : {}) }
+  if (!LOADCELL) return { porsi_g: r1(laju * (durasi / 1000)), durasi_buka_ms: durasi }
+  return {
+    porsi_g: r1(target * rnd(0.9, 1.08)),
+    durasi_buka_ms: durasi,
+    sisa_g: r1(Math.random() < 0.2 ? rnd(10, 17) : rnd(1.5, 9)),
+  }
+}
 
 function boxAt(ts) {
   const d = new Date(ts)
@@ -34,9 +47,8 @@ function seedEvents(now) {
       events.push({
         ts,
         status_makan: gagal ? 'gagal' : 'sukses',
-        porsi_g: gagal ? 8.4 : r1(rnd(29.6, 31.8)),
         target_porsi_g: 30,
-        sisa_g: r1(Math.random() < 0.2 ? rnd(10, 17) : rnd(1.5, 9)),
+        ...hasilMakan(30, LAJU, gagal),
         sumber: 'jadwal',
         air_status: 'penuh',
         mode_aktif: 'otomatis',
@@ -48,8 +60,8 @@ function seedEvents(now) {
 
 export function createDemoClient() {
   const st = {
-    shared: { mode_otomatis: true, jadwal: ['07:00', '14:00', '19:00'], porsi_g: 30 },
-    device: { mode: true, jadwal: '[07:00,14:00,19:00]', porsi: 30 },
+    shared: { mode_otomatis: true, jadwal: ['07:00', '14:00', '19:00'], porsi_g: 30, laju_g_per_s: LAJU },
+    device: { mode: true, jadwal: '[07:00,14:00,19:00]', porsi: 30, laju: LAJU },
     events: seedEvents(Date.now()),
     cmd: null,
     air: { ts: Date.now() - 2 * H, value: 'penuh' },
@@ -61,11 +73,12 @@ export function createDemoClient() {
       if ('mode_otomatis' in values) st.device.mode = Boolean(values.mode_otomatis)
       if ('jadwal' in values) st.device.jadwal = '[' + parseJadwal(values.jadwal).map(hhmm).join(',') + ']'
       if ('porsi_g' in values) st.device.porsi = Number(values.porsi_g)
+      if ('laju_g_per_s' in values) st.device.laju = Number(values.laju_g_per_s)
     }, 1500)
   }
 
   // RPC uji aktuator, aturannya sama dengan simulator/firmware
-  const uji = { servo: { flap: 0, tilt: 0, pinch: 0 }, pompaSampai: 0 }
+  const uji = { servo: { flap: 0, tilt: 0 }, pompaSampai: 0 }
   function ujiRpc(method, p) {
     const now = Date.now()
     const sibuk = now < st.busyUntil || now < uji.pompaSampai
@@ -78,6 +91,12 @@ export function createDemoClient() {
       }
       uji.servo[p.servo] = sudut
       return { status: 'diterima', servo: p.servo, sudut }
+    }
+    if (method === 'ujiTakaran') {
+      const ms = Number(p?.ms)
+      if (!Number.isInteger(ms) || ms < 200 || ms > 10000) return { status: 'ditolak', alasan: 'parameter tidak valid' }
+      st.busyUntil = now + ms
+      return { status: 'diterima', ms }
     }
     if (method === 'ujiPompa') {
       const ms = Number(p?.ms)
@@ -105,7 +124,7 @@ export function createDemoClient() {
         air_status: st.air,
       }
       if (e) {
-        for (const k of ['status_makan', 'sisa_g', 'porsi_g', 'target_porsi_g', 'sumber']) {
+        for (const k of ['status_makan', 'porsi_g', 'target_porsi_g', 'durasi_buka_ms', 'sisa_g', 'sumber']) {
           all[k] = { ts: e.ts, value: e[k] }
         }
       }
@@ -147,6 +166,7 @@ export function createDemoClient() {
                 mode_otomatis_perangkat: st.device.mode,
                 jadwal_perangkat: st.device.jadwal,
                 porsi_g_perangkat: st.device.porsi,
+                laju_g_per_s_perangkat: st.device.laju,
                 firmware: 'catfeed-0.2',
               }
             : { active: true, lastActivityTime: Date.now() - 20e3 }
@@ -184,9 +204,8 @@ export function createDemoClient() {
           st.events.unshift({
             ts: t,
             status_makan: 'sukses',
-            porsi_g: r1(st.device.porsi + rnd(-0.4, 1.8)),
             target_porsi_g: st.device.porsi,
-            sisa_g: r1(rnd(1, 8)),
+            ...hasilMakan(st.device.porsi, st.device.laju),
             sumber: 'manual',
             air_status: 'tidak_diganti',
             mode_aktif: 'manual',

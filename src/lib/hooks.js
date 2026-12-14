@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { groupEvents } from './format'
+import { LOADCELL } from '../api/config'
 
 const H = 3600e3
 const D = 24 * H
@@ -8,9 +9,10 @@ export const LATEST_KEYS = [
   'temp_box',
   'rh_box',
   'status_makan',
-  'sisa_g',
   'porsi_g',
   'target_porsi_g',
+  'durasi_buka_ms',
+  ...(LOADCELL ? ['sisa_g'] : []),
   'air_status',
   'mode_aktif',
   'sumber',
@@ -19,7 +21,16 @@ export const LATEST_KEYS = [
   'alasan_perintah',
 ]
 
-export const EVENT_KEYS = ['status_makan', 'sisa_g', 'porsi_g', 'target_porsi_g', 'sumber', 'air_status', 'mode_aktif']
+export const EVENT_KEYS = [
+  'status_makan',
+  'porsi_g',
+  'target_porsi_g',
+  'durasi_buka_ms',
+  ...(LOADCELL ? ['sisa_g'] : []),
+  'sumber',
+  'air_status',
+  'mode_aktif',
+]
 
 function toChart(series) {
   const rows = new Map()
@@ -45,9 +56,9 @@ export function useCatfeed(api) {
     try {
       const [latest, shared, client, server, alarms] = await Promise.all([
         api.latest(LATEST_KEYS),
-        api.attributes('SHARED_SCOPE', ['mode_otomatis', 'jadwal', 'porsi_g']),
+        api.attributes('SHARED_SCOPE', ['mode_otomatis', 'jadwal', 'porsi_g', 'laju_g_per_s']),
         api
-          .attributes('CLIENT_SCOPE', ['mode_otomatis_perangkat', 'jadwal_perangkat', 'porsi_g_perangkat', 'firmware'])
+          .attributes('CLIENT_SCOPE', ['mode_otomatis_perangkat', 'jadwal_perangkat', 'porsi_g_perangkat', 'laju_g_per_s_perangkat', 'firmware'])
           .catch(() => ({})),
         api.attributes('SERVER_SCOPE', ['active', 'lastActivityTime']).catch(() => ({})),
         api.alarms().catch(() => null),

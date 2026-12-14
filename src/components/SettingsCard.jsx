@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Settings2, Trash2 } from 'lucide-react'
 import { MAX_JADWAL, PORSI_MAX, PORSI_MIN } from '../api/config'
-import { hhmm, parseJadwal } from '../lib/format'
+import { angka, hhmm, parseJadwal } from '../lib/format'
 import { useToast } from './Toast'
 import { Badge, Button, Card, Spinner, inputClass } from './ui'
 
@@ -110,6 +110,12 @@ export default function SettingsCard({ api, view, onAfterAction, className }) {
           onChange={(e) => edit({ porsi: e.target.value })}
         />
       </label>
+
+      <p className="-mt-1 text-xs text-muted">
+        {view.laju && Number.isInteger(porsiNum) && porsiNum > 0
+          ? `Takaran ${angka(view.laju)} g/dtk, jadi pintu dibuka ± ${angka(porsiNum / view.laju)} detik per pemberian.`
+          : 'Takaran belum dikalibrasi. Kalibrasi dulu di halaman Uji aktuator supaya porsinya pas.'}
+      </p>
 
       {form && errors.length > 0 && (
         <ul className="text-[13px] text-bad" role="alert">

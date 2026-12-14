@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Cat, LayoutDashboard, LogOut, RefreshCw, Wrench } from 'lucide-react'
 import { relatif } from '../lib/format'
 import { Badge, Button, cn } from './ui'
+import { LOADCELL } from '../api/config'
 
 const MENU = [
   { id: 'beranda', label: 'Dashboard', icon: LayoutDashboard },
@@ -56,6 +57,11 @@ export default function Header({ api, view, now, onLogout, onRefresh, halaman, o
           {api.mode === 'demo' && (
             <span className="hidden sm:block">
               <Badge tone="kraft">Mode demo</Badge>
+            </span>
+          )}
+          {LOADCELL && (
+            <span className="hidden sm:block">
+              <Badge tone="accent">Uji load cell</Badge>
             </span>
           )}
           <span

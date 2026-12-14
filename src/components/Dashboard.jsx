@@ -9,6 +9,8 @@ import LastFeedCard from './LastFeedCard'
 import BoxCard from './BoxCard'
 import AlarmCard from './AlarmCard'
 import HistoryCard from './HistoryCard'
+import HistoryCardLoadCell from './HistoryCardLoadCell'
+import { LOADCELL } from '../api/config'
 import SettingsCard from './SettingsCard'
 import UjiPage from './UjiPage'
 import { Spinner } from './ui'
@@ -104,7 +106,11 @@ export default function Dashboard({ api, onLogout }) {
           <BoxCard {...props} className="lg:col-span-8" />
           <AlarmCard {...props} className="lg:col-span-4" />
 
-          <HistoryCard {...props} className="lg:col-span-8" />
+          {LOADCELL ? (
+            <HistoryCardLoadCell {...props} className="lg:col-span-8" />
+          ) : (
+            <HistoryCard {...props} className="lg:col-span-8" />
+          )}
           <SettingsCard {...props} className="lg:col-span-4" />
         </main>
       )}

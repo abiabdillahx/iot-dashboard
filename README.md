@@ -32,11 +32,49 @@ npm run build             # hasil di folder dist/
 |---|---|---|
 | Kontrol | Saklar mode otomatis, tombol Kasih makan dan Kasih minum, pemberian hari ini, perintah terakhir | Shared attribute `mode_otomatis`, RPC `kasihMakan` / `kasihMinum` |
 | Makan hari ini | Status tiap jadwal (sudah, gagal, terlewat, nanti) dan garis waktu 24 jam | Telemetri event makan + atribut `jadwal` |
-| Pemberian terakhir | Kapan, porsi keluar, sisa sebelumnya, status air | Telemetri `porsi_g`, `sisa_g`, `air_status` |
+| Pemberian terakhir | Kapan, porsi (perkiraan), lama pintu dibuka, status air | Telemetri `porsi_g`, `durasi_buka_ms`, `air_status` |
 | Box pakan | Suhu, RH, grafik 24 jam rata-rata per jam | Telemetri `temp_box`, `rh_box` |
 | Alarm aktif | Alarm dari rule engine | `/api/alarm` |
-| Riwayat dan nafsu makan | Grafik sisa (% porsi) dan tabel 30 hari, ekspor CSV | Telemetri event makan |
+| Riwayat pemberian | Grafik total pakan per hari (14 hari) dan tabel 30 hari, ekspor CSV | Telemetri event makan |
 | Pengaturan jadwal | Ubah jam makan dan porsi, cek apakah perangkat sudah menerapkan | Shared attribute `jadwal`, `porsi_g`; client attribute `jadwal_perangkat`, `porsi_g_perangkat` |
+
+## Takaran waktu (tanpa load cell)
+
+Alat ini tidak memakai load cell. Porsi diatur dari **lama pintu hopper dibuka**:
+
+```
+lama_buka_ms = porsi_g / laju_g_per_s × 1000
+```
+
+- `laju_g_per_s` (shared attribute) = berapa gram pakan keluar per detik saat pintu terbuka. Nilainya didapat dari
+  **Kalibrasi takaran pakan** di halaman Uji aktuator: buka pintu N detik, timbang hasilnya pakai timbangan dapur,
+  ulangi 3 kali, simpan rata-ratanya.
+- Setelah tiap pemberian, firmware mengirim `porsi_g` = `laju × lama buka` (**perkiraan**, bukan hasil timbang),
+  `target_porsi_g`, dan `durasi_buka_ms`. Firmware juga melaporkan `laju_g_per_s_perangkat` di client attribute.
+- Karena tidak ada timbangan, dashboard tidak menampilkan sisa makanan, dan alarm nafsu makan tidak dipakai.
+- Laju bisa berubah kalau isi hopper tinggal sedikit atau ganti merek pakan. Kalibrasi ulang kalau porsinya terasa meleset.
+
+### Dua varian: normal dan testing (load cell)
+
+Pilih lewat `.env`, kode yang dipakai sama:
+
+| | `VITE_LOADCELL=false` (normal) | `VITE_LOADCELL=true` (testing) |
+|---|---|---|
+| Pintu dibuka | takaran waktu | takaran waktu (sama) |
+| `porsi_g` | perkiraan `laju × lama buka`, tampil "± 30 g" | hasil timbang load cell, tampil "30 g" |
+| `sisa_g` | tidak dikirim | sisa di mangkuk sebelum dibuang |
+| `status_makan = gagal` | hanya kalau pintu gagal bergerak | juga kalau yang keluar < setengah porsi |
+| Riwayat | grafik total pakan per hari | grafik sisa (% porsi), alarm nafsu makan aktif |
+| Header | – | badge "Uji load cell" |
+
+Rule chain tidak perlu diubah: cabang alarm nafsu makan hanya jalan kalau `sisa_g` dikirim.
+Simulator punya saklar yang sama: `LOADCELL=true` di `.env` simulator.
+
+Menjalankan varian testing tanpa mengubah `.env`:
+
+```powershell
+$env:VITE_LOADCELL="true"; npm run dev
+```
 
 Data diambil ulang tiap 10 detik (nilai terkini, atribut, alarm) dan tiap 60 detik (grafik dan riwayat).
 
@@ -50,13 +88,15 @@ dan menyalakan pompa beberapa detik, lalu mencatat sudut yang pas untuk firmware
 
 | RPC | Params | Balasan |
 |---|---|---|
-| `ujiServo` | `{"servo":"flap"|"tilt"|"pinch","sudut":0-180}` | `{"status":"diterima","servo":"flap","sudut":90}` |
+| `ujiServo` | `{"servo":"flap"|"tilt","sudut":0-180}` (`flap` = servo pintu) | `{"status":"diterima","servo":"flap","sudut":90}` |
+| `ujiTakaran` | `{"ms":200-10000}` | `{"status":"diterima","ms":2000}`: pintu dibuka selama `ms` lalu ditutup lagi |
 | `ujiPompa` | `{"ms":100-5000}` | `{"status":"diterima","ms":1000}` |
 
 Ditolak dengan `{"status":"ditolak","alasan":...}`: `mode otomatis aktif`, `perangkat sedang bekerja`
 (termasuk saat pompa uji masih menyala), atau `parameter tidak valid`.
 
-Simulator dan mode demo sudah mendukung dua RPC ini. Di firmware, tambahkan ke callback RPC yang sama
+Simulator dan mode demo sudah mendukung RPC ini. `ujiTakaran` ditangani seperti `ujiPompa`:
+buka pintu, catat `pintuUjiSampai = millis() + ms`, lalu tutup pintunya dari `loop()`. Di firmware, tambahkan ke callback RPC yang sama
 dengan `kasihMakan` (sesuaikan nama variabelnya):
 
 ```cpp
@@ -69,7 +109,7 @@ if (strcmp(method, "ujiServo") == 0 || strcmp(method, "ujiPompa") == 0) {
   else if (strcmp(method, "ujiServo") == 0) {
     const char* s = doc["params"]["servo"] | "";
     int sudut = doc["params"]["sudut"] | -1;
-    Servo* sv = !strcmp(s, "flap") ? &servoFlap : !strcmp(s, "tilt") ? &servoTilt : !strcmp(s, "pinch") ? &servoPinch : nullptr;
+    Servo* sv = !strcmp(s, "flap") ? &servoFlap : !strcmp(s, "tilt") ? &servoTilt : nullptr;
     if (!sv || sudut < 0 || sudut > 180) { resp["status"] = "ditolak"; resp["alasan"] = "parameter tidak valid"; }
     else { sv->write(sudut); resp["status"] = "diterima"; resp["servo"] = s; resp["sudut"] = sudut; }
   } else {
@@ -91,6 +131,7 @@ Pakai `delay()` di callback akan memblokir MQTT, jadi pompa dimatikan dari `loop
 1. **Device** dengan nama sesuai `VITE_TB_DEVICE_NAME` (misalnya `catfeed-01`), memakai token dari `secrets.h` firmware.
 2. **Customer** "Pemilik", lalu **assign device** ke Customer itu dan buat **user** untuk pemilik. Login di dashboard memakai akun user ini, bukan akun tenant admin.
 3. **Shared attribute** awal di device: `mode_otomatis = true`, `jadwal = ["07:00","14:00","19:00"]`, `porsi_g = 30`.
+   `laju_g_per_s` diisi lewat Kalibrasi takaran di halaman Uji aktuator.
 4. **Rule chain** untuk alarm dan Telegram (PRD 3.7), dan aturan sinkronisasi failsafe (PRD bagian 2).
 
 ## Kalau browser menolak (CORS)

@@ -1,5 +1,6 @@
 import { CalendarClock, Check, Clock, Hourglass, Pause, TriangleAlert, X } from 'lucide-react'
-import { gram, jam, jamLabel, startOfDay } from '../lib/format'
+import { detik, gram, jam, jamLabel, porsiTeks, startOfDay } from '../lib/format'
+import { LOADCELL } from '../api/config'
 import { Badge, Card, Empty, cn } from './ui'
 
 const STATUS = {
@@ -53,7 +54,7 @@ export default function TodayCard({ view, now, className }) {
       title="Makan hari ini"
       icon={CalendarClock}
       className={className}
-      action={<span className="num text-[13px] text-muted">{gram(totalGram)} keluar</span>}
+      action={<span className="num text-[13px] text-muted">{porsiTeks(totalGram)} keluar</span>}
     >
       <DayBar slots={view.slots} manual={manual} now={now} />
 
@@ -70,7 +71,9 @@ export default function TodayCard({ view, now, className }) {
                 <span className="w-14 font-mono text-[15px] font-medium num">{jamLabel(s.menit)}</span>
                 <span className="min-w-0 flex-1 truncate text-[13px] text-muted">
                   {s.event
-                    ? `${gram(s.event.porsi_g)} · sisa sebelumnya ${gram(s.event.sisa_g)}`
+                    ? LOADCELL
+                      ? `${gram(s.event.porsi_g)} · sisa sebelumnya ${gram(s.event.sisa_g)}`
+                      : `${porsiTeks(s.event.porsi_g)}${s.event.durasi_buka_ms != null ? ` · pintu ${detik(s.event.durasi_buka_ms)}` : ''}`
                     : s.status === 'terlewat'
                       ? 'Tidak ada laporan dari perangkat'
                       : ''}
@@ -88,7 +91,7 @@ export default function TodayCard({ view, now, className }) {
       {manual.length > 0 && (
         <div className="rounded-xl bg-kraft-soft/60 px-3 py-2 text-[13px]">
           <span className="font-medium text-kraft">Manual {manual.length}×</span>
-          <span className="text-muted"> · {manual.map((e) => `${jam(e.ts)} (${gram(e.porsi_g)})`).join(', ')}</span>
+          <span className="text-muted"> · {manual.map((e) => `${jam(e.ts)} (${porsiTeks(e.porsi_g)})`).join(', ')}</span>
         </div>
       )}
     </Card>
