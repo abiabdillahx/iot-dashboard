@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { CloudOff, ShieldAlert } from 'lucide-react'
 import { useCatfeed, useNow } from '../lib/hooks'
 import { derive } from '../lib/derive'
@@ -9,11 +10,29 @@ import BoxCard from './BoxCard'
 import AlarmCard from './AlarmCard'
 import HistoryCard from './HistoryCard'
 import SettingsCard from './SettingsCard'
+import UjiPage from './UjiPage'
 import { Spinner } from './ui'
+
+const halamanDariHash = () => (window.location.hash === '#/uji' ? 'uji' : 'beranda')
+
+function useHalaman() {
+  const [halaman, setHalaman] = useState(halamanDariHash)
+  useEffect(() => {
+    const f = () => setHalaman(halamanDariHash())
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+  const pindah = (h) => {
+    window.location.hash = h === 'uji' ? '/uji' : '/'
+    window.scrollTo(0, 0)
+  }
+  return [halaman, pindah]
+}
 
 export default function Dashboard({ api, onLogout }) {
   const data = useCatfeed(api)
   const now = useNow(30_000)
+  const [halaman, pindah] = useHalaman()
 
   if (data.loading && !data.latest) {
     return (
@@ -51,32 +70,44 @@ export default function Dashboard({ api, onLogout }) {
 
   return (
     <div className="min-h-dvh">
-      <Header api={api} view={view} now={now} onLogout={onLogout} onRefresh={data.refresh} />
-      <main className="mx-auto grid max-w-[1280px] gap-4 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-12">
-        {api.user?.authority === 'TENANT_ADMIN' && (
-          <p className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] text-warn lg:col-span-12">
-            <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Kamu masuk sebagai tenant admin. Untuk pemakaian sehari-hari, pakai akun Customer supaya hak aksesnya
-            terbatas pada perangkat ini saja.
-          </p>
-        )}
-        {data.error && (
-          <p className="flex items-start gap-2 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[13px] text-bad lg:col-span-12">
-            <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Gagal memperbarui data: {data.error} Data yang tampil mungkin bukan yang terbaru.
-          </p>
-        )}
+      <Header
+        api={api}
+        view={view}
+        now={now}
+        onLogout={onLogout}
+        onRefresh={data.refresh}
+        halaman={halaman}
+        onHalaman={pindah}
+      />
+      {halaman === 'uji' ? (
+        <UjiPage api={api} view={view} onAfterAction={data.refresh} />
+      ) : (
+        <main className="mx-auto grid max-w-[1280px] gap-4 px-4 pb-16 pt-6 sm:px-6 lg:grid-cols-12">
+          {api.user?.authority === 'TENANT_ADMIN' && (
+            <p className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn-soft px-4 py-3 text-[13px] text-warn lg:col-span-12">
+              <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Kamu masuk sebagai tenant admin. Untuk pemakaian sehari-hari, pakai akun Customer supaya hak aksesnya
+              terbatas pada perangkat ini saja.
+            </p>
+          )}
+          {data.error && (
+            <p className="flex items-start gap-2 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[13px] text-bad lg:col-span-12">
+              <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Gagal memperbarui data: {data.error} Data yang tampil mungkin bukan yang terbaru.
+            </p>
+          )}
 
-        <ControlCard {...props} className="lg:col-span-4" />
-        <TodayCard {...props} className="lg:col-span-4" />
-        <LastFeedCard {...props} className="lg:col-span-4" />
+          <ControlCard {...props} className="lg:col-span-4" />
+          <TodayCard {...props} className="lg:col-span-4" />
+          <LastFeedCard {...props} className="lg:col-span-4" />
 
-        <BoxCard {...props} className="lg:col-span-8" />
-        <AlarmCard {...props} className="lg:col-span-4" />
+          <BoxCard {...props} className="lg:col-span-8" />
+          <AlarmCard {...props} className="lg:col-span-4" />
 
-        <HistoryCard {...props} className="lg:col-span-8" />
-        <SettingsCard {...props} className="lg:col-span-4" />
-      </main>
+          <HistoryCard {...props} className="lg:col-span-8" />
+          <SettingsCard {...props} className="lg:col-span-4" />
+        </main>
+      )}
     </div>
   )
 }

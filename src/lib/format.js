@@ -53,6 +53,13 @@ const fmtNum = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
 export const angka = (v) => (v == null || Number.isNaN(Number(v)) ? '–' : fmtNum.format(Number(v)))
 export const gram = (v) => (v == null ? '–' : `${angka(v)} g`)
 
+/** Pesan untuk RPC yang gagal sampai ke perangkat. */
+export function rpcErrorText(e) {
+  if (e.status === 408 || e.status === 504) return 'Perangkat tidak menjawab dalam 5 detik. Kemungkinan sedang offline.'
+  if (e.status === 409) return 'Perangkat sedang offline.'
+  return e.message
+}
+
 export const kapital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
 export const SUMBER_LABEL = { jadwal: 'Jadwal', manual: 'Manual', failsafe: 'Failsafe' }

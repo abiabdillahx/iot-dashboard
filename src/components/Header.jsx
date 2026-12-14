@@ -1,9 +1,14 @@
 import { useState } from 'react'
-import { Cat, LogOut, RefreshCw } from 'lucide-react'
+import { Cat, LayoutDashboard, LogOut, RefreshCw, Wrench } from 'lucide-react'
 import { relatif } from '../lib/format'
 import { Badge, Button, cn } from './ui'
 
-export default function Header({ api, view, now, onLogout, onRefresh }) {
+const MENU = [
+  { id: 'beranda', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'uji', label: 'Uji aktuator', icon: Wrench },
+]
+
+export default function Header({ api, view, now, onLogout, onRefresh, halaman, onHalaman }) {
   const [spin, setSpin] = useState(false)
 
   async function refresh() {
@@ -22,11 +27,30 @@ export default function Header({ api, view, now, onLogout, onRefresh }) {
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-on-accent">
             <Cat className="size-5" aria-hidden />
           </span>
-          <div className="min-w-0">
+          <div className="hidden min-w-0 sm:block">
             <p className="truncate font-display text-[17px] font-semibold leading-tight tracking-tight">Catfeed</p>
             <p className="truncate text-xs text-muted">{api.device.name}</p>
           </div>
         </div>
+
+        <nav className="ml-2 flex items-center gap-1 sm:ml-4" aria-label="Halaman">
+          {MENU.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => onHalaman(m.id)}
+              aria-current={halaman === m.id ? 'page' : undefined}
+              title={m.label}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition',
+                halaman === m.id ? 'bg-accent-soft text-accent-ink' : 'text-muted hover:bg-surface-2 hover:text-ink',
+              )}
+            >
+              <m.icon className="size-4" aria-hidden />
+              <span className="hidden lg:inline">{m.label}</span>
+            </button>
+          ))}
+        </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {api.mode === 'demo' && (

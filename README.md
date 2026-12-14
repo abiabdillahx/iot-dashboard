@@ -40,6 +40,52 @@ npm run build             # hasil di folder dist/
 
 Data diambil ulang tiap 10 detik (nilai terkini, atribut, alarm) dan tiap 60 detik (grafik dan riwayat).
 
+## Halaman Uji aktuator (`#/uji`)
+
+Menu **Uji aktuator** di header. Dipakai saat merakit untuk menggerakkan tiap servo ke sudut tertentu
+dan menyalakan pompa beberapa detik, lalu mencatat sudut yang pas untuk firmware.
+
+- Hanya jalan di mode manual dan saat perangkat tidak sedang bekerja. Kalau masih otomatis, ada tombol pindah ke manual.
+- Setiap perintah dan balasan perangkat (diterima / ditolak + alasan / tidak sampai) tercatat di **Log perintah** beserta lamanya.
+
+| RPC | Params | Balasan |
+|---|---|---|
+| `ujiServo` | `{"servo":"flap"|"tilt"|"pinch","sudut":0-180}` | `{"status":"diterima","servo":"flap","sudut":90}` |
+| `ujiPompa` | `{"ms":100-5000}` | `{"status":"diterima","ms":1000}` |
+
+Ditolak dengan `{"status":"ditolak","alasan":...}`: `mode otomatis aktif`, `perangkat sedang bekerja`
+(termasuk saat pompa uji masih menyala), atau `parameter tidak valid`.
+
+Simulator dan mode demo sudah mendukung dua RPC ini. Di firmware, tambahkan ke callback RPC yang sama
+dengan `kasihMakan` (sesuaikan nama variabelnya):
+
+```cpp
+// di dalam callback MQTT, cabang topik v1/devices/me/rpc/request/{id}
+// doc = JSON request yang sudah di-parse (ArduinoJson), resp = JsonDocument balasan
+const char* method = doc["method"] | "";
+if (strcmp(method, "ujiServo") == 0 || strcmp(method, "ujiPompa") == 0) {
+  if (modeOtomatis)                        { resp["status"] = "ditolak"; resp["alasan"] = "mode otomatis aktif"; }
+  else if (sibuk || millis() < pompaUjiSampai) { resp["status"] = "ditolak"; resp["alasan"] = "perangkat sedang bekerja"; }
+  else if (strcmp(method, "ujiServo") == 0) {
+    const char* s = doc["params"]["servo"] | "";
+    int sudut = doc["params"]["sudut"] | -1;
+    Servo* sv = !strcmp(s, "flap") ? &servoFlap : !strcmp(s, "tilt") ? &servoTilt : !strcmp(s, "pinch") ? &servoPinch : nullptr;
+    if (!sv || sudut < 0 || sudut > 180) { resp["status"] = "ditolak"; resp["alasan"] = "parameter tidak valid"; }
+    else { sv->write(sudut); resp["status"] = "diterima"; resp["servo"] = s; resp["sudut"] = sudut; }
+  } else {
+    int ms = doc["params"]["ms"] | 0;
+    if (ms < 100 || ms > 5000) { resp["status"] = "ditolak"; resp["alasan"] = "parameter tidak valid"; }
+    else { digitalWrite(PIN_RELAY, RELAY_ON); pompaUjiSampai = millis() + ms; resp["status"] = "diterima"; resp["ms"] = ms; }
+  }
+}
+// balas: publish ke "v1/devices/me/rpc/response/" + id
+
+// di loop(): matikan pompa uji tanpa delay()
+if (pompaUjiSampai && millis() >= pompaUjiSampai) { digitalWrite(PIN_RELAY, RELAY_OFF); pompaUjiSampai = 0; }
+```
+
+Pakai `delay()` di callback akan memblokir MQTT, jadi pompa dimatikan dari `loop()`.
+
 ## Yang perlu disiapkan di ThingsBoard
 
 1. **Device** dengan nama sesuai `VITE_TB_DEVICE_NAME` (misalnya `catfeed-01`), memakai token dari `secrets.h` firmware.
@@ -73,4 +119,5 @@ src/
   lib/derive.js        status jadwal hari ini, online/offline, mode
   lib/format.js        format waktu, angka, jadwal, CSV
   components/          kartu-kartu dashboard
+  components/UjiPage.jsx  halaman Uji aktuator
 ```

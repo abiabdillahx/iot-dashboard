@@ -64,6 +64,30 @@ export function createDemoClient() {
     }, 1500)
   }
 
+  // RPC uji aktuator, aturannya sama dengan simulator/firmware
+  const uji = { servo: { flap: 0, tilt: 0, pinch: 0 }, pompaSampai: 0 }
+  function ujiRpc(method, p) {
+    const now = Date.now()
+    const sibuk = now < st.busyUntil || now < uji.pompaSampai
+    if (st.device.mode) return { status: 'ditolak', alasan: 'mode otomatis aktif' }
+    if (sibuk) return { status: 'ditolak', alasan: 'perangkat sedang bekerja' }
+    if (method === 'ujiServo') {
+      const sudut = Number(p?.sudut)
+      if (!(p?.servo in uji.servo) || !Number.isInteger(sudut) || sudut < 0 || sudut > 180) {
+        return { status: 'ditolak', alasan: 'parameter tidak valid' }
+      }
+      uji.servo[p.servo] = sudut
+      return { status: 'diterima', servo: p.servo, sudut }
+    }
+    if (method === 'ujiPompa') {
+      const ms = Number(p?.ms)
+      if (!Number.isInteger(ms) || ms < 100 || ms > 5000) return { status: 'ditolak', alasan: 'parameter tidak valid' }
+      uji.pompaSampai = now + ms
+      return { status: 'diterima', ms }
+    }
+    return { error: 'metode tidak dikenal' }
+  }
+
   return {
     mode: 'demo',
     device: { id: 'demo', name: 'Catfeed demo' },
@@ -137,13 +161,14 @@ export function createDemoClient() {
       applyToDevice(values)
     },
 
-    async rpc(method) {
+    async rpc(method, params = {}) {
       await wait(600)
+      if (method.startsWith('uji')) return ujiRpc(method, params)
       if (method !== 'kasihMakan' && method !== 'kasihMinum') return { error: 'metode tidak dikenal' }
       const now = Date.now()
       let alasan = null
       if (st.device.mode) alasan = 'mode otomatis aktif'
-      else if (now < st.busyUntil) alasan = 'perangkat sedang bekerja'
+      else if (now < st.busyUntil || now < uji.pompaSampai) alasan = 'perangkat sedang bekerja'
       else if (method === 'kasihMakan') {
         const hariIni = st.events.filter((e) => e.ts >= startOfDay(now)).length
         if (hariIni >= MAX_PEMBERIAN_HARIAN) alasan = 'batas pemberian harian tercapai'

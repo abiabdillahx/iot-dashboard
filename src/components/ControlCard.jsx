@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { GlassWater, Info, SlidersHorizontal, Utensils } from 'lucide-react'
 import { MAX_PEMBERIAN_HARIAN } from '../api/config'
-import { jamLabel, kapital, relatif } from '../lib/format'
+import { jamLabel, kapital, relatif, rpcErrorText } from '../lib/format'
 import { useToast } from './Toast'
 import { Card, Spinner, Switch, cn } from './ui'
-
-function rpcErrorText(e) {
-  if (e.status === 408 || e.status === 504) return 'Perangkat tidak menjawab dalam 5 detik. Kemungkinan sedang offline.'
-  if (e.status === 409) return 'Perangkat sedang offline.'
-  return e.message
-}
 
 const NAMA_PERINTAH = { kasihMakan: 'Kasih makan', kasihMinum: 'Kasih minum' }
 
