@@ -14,6 +14,8 @@ export const LATEST_KEYS = [
   'durasi_buka_ms',
   ...(LOADCELL ? ['sisa_g'] : []),
   'air_status',
+  'air_level',
+  'pompa_terkunci',
   'mode_aktif',
   'sumber',
   'perintah_terakhir',

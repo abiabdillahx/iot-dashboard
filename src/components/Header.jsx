@@ -54,11 +54,6 @@ export default function Header({ api, view, now, onLogout, onRefresh, halaman, o
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {api.mode === 'demo' && (
-            <span className="hidden sm:block">
-              <Badge tone="kraft">Mode demo</Badge>
-            </span>
-          )}
           {LOADCELL && (
             <span className="hidden sm:block">
               <Badge tone="accent">Uji load cell</Badge>

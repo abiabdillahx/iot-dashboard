@@ -7,6 +7,7 @@ import ControlCard from './ControlCard'
 import TodayCard from './TodayCard'
 import LastFeedCard from './LastFeedCard'
 import BoxCard from './BoxCard'
+import AirCard from './AirCard'
 import AlarmCard from './AlarmCard'
 import HistoryCard from './HistoryCard'
 import HistoryCardLoadCell from './HistoryCardLoadCell'
@@ -104,14 +105,17 @@ export default function Dashboard({ api, onLogout }) {
           <LastFeedCard {...props} className="lg:col-span-4" />
 
           <BoxCard {...props} className="lg:col-span-8" />
-          <AlarmCard {...props} className="lg:col-span-4" />
+          <AirCard {...props} className="lg:col-span-4" />
 
           {LOADCELL ? (
             <HistoryCardLoadCell {...props} className="lg:col-span-8" />
           ) : (
             <HistoryCard {...props} className="lg:col-span-8" />
           )}
-          <SettingsCard {...props} className="lg:col-span-4" />
+          <div className="flex flex-col gap-4 lg:col-span-4">
+            <AlarmCard {...props} />
+            <SettingsCard {...props} />
+          </div>
         </main>
       )}
     </div>

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Cat, Play } from 'lucide-react'
+import { Cat } from 'lucide-react'
 import { tbLogin } from '../api/thingsboard'
 import { TB_URL_CONFIGURED } from '../api/config'
 import { Button, inputClass } from './ui'
 
-export default function Login({ onLogin, onDemo }) {
+export default function Login({ onLogin }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -96,12 +96,6 @@ export default function Login({ onLogin, onDemo }) {
             )}
           </p>
         </form>
-
-        <div className="mt-4 flex justify-center">
-          <Button variant="ghost" size="sm" icon={Play} onClick={onDemo}>
-            Coba mode demo tanpa perangkat
-          </Button>
-        </div>
       </div>
     </main>
   )

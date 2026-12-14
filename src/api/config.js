@@ -28,3 +28,7 @@ export const LAJU_MIN = 0.5
 export const LAJU_MAX = 100
 export const TAKARAN_MS_MIN = 200
 export const TAKARAN_MS_MAX = 10000
+
+/** Water level sensor (nilai ADC mentah 0..4095), sama dengan WL_KOSONG / WL_PENUH di firmware. */
+export const WL_KOSONG = 200
+export const WL_PENUH = 1100

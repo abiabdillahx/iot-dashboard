@@ -17,8 +17,7 @@ cp .env.example .env      # lalu isi VITE_TB_URL dan nama perangkat
 npm run dev               # buka http://localhost:5173
 ```
 
-Belum punya perangkat atau server? Klik **Coba mode demo** di halaman login. Mode demo meniru perangkat
-dan aturan firmware di browser, cocok untuk mencoba tampilan dan untuk presentasi cadangan.
+Belum punya perangkat? Jalankan simulator (`catfeed-simulator`) dengan token device yang sama.
 
 Build untuk hosting (Vercel, Netlify, GitHub Pages):
 
@@ -95,7 +94,7 @@ dan menyalakan pompa beberapa detik, lalu mencatat sudut yang pas untuk firmware
 Ditolak dengan `{"status":"ditolak","alasan":...}`: `mode otomatis aktif`, `perangkat sedang bekerja`
 (termasuk saat pompa uji masih menyala), atau `parameter tidak valid`.
 
-Simulator dan mode demo sudah mendukung RPC ini. `ujiTakaran` ditangani seperti `ujiPompa`:
+Simulator sudah mendukung RPC ini. `ujiTakaran` ditangani seperti `ujiPompa`:
 buka pintu, catat `pintuUjiSampai = millis() + ms`, lalu tutup pintunya dari `loop()`. Di firmware, tambahkan ke callback RPC yang sama
 dengan `kasihMakan` (sesuaikan nama variabelnya):
 
@@ -154,7 +153,6 @@ Gejala: login gagal dengan pesan "Tidak bisa menghubungi server ThingsBoard", da
 ```
 src/
   api/thingsboard.js   klien REST ThingsBoard (login, telemetri, atribut, RPC, alarm)
-  api/demo.js          perangkat tiruan untuk mode demo
   api/config.js        variabel .env dan batas dari firmware
   lib/hooks.js         pengambilan data berkala
   lib/derive.js        status jadwal hari ini, online/offline, mode
