@@ -1,5 +1,3 @@
-// Halaman uji aktuator: gerakkan tiap servo dan nyalakan pompa lewat RPC dua arah.
-// Perangkat menjalankan perintah di callback RPC-nya lalu membalas diterima/ditolak.
 import { useEffect, useState } from 'react'
 import {
   CircleCheck,
@@ -191,19 +189,14 @@ function PompaCard({ kirim, terkunci }) {
 
 const TAKARAN_CEPAT = [1000, 2000, 3000, 5000]
 
-/**
- * Kalibrasi takaran waktu (pengganti load cell).
- * Buka pintu selama N ms, timbang pakan yang keluar pakai timbangan dapur, ulangi beberapa kali,
- * lalu simpan rata-rata laju (g/detik) ke shared attribute laju_g_per_s.
- */
 function KalibrasiCard({ api, view, kirim, terkunci, onAfterAction, className }) {
   const toast = useToast()
   const [ms, setMs] = useState(2000)
   const [busy, setBusy] = useState(false)
   const [bukaSampai, setBukaSampai] = useState(0)
-  const [menunggu, setMenunggu] = useState(null) // ms percobaan yang belum ditimbang
+  const [menunggu, setMenunggu] = useState(null)
   const [gramIn, setGramIn] = useState('')
-  const [coba, setCoba] = useState([]) // [{ ms, g, laju }]
+  const [coba, setCoba] = useState([])
   const [saving, setSaving] = useState(false)
   const [, setTick] = useState(0)
 

@@ -1,6 +1,3 @@
-// Klien REST ThingsBoard.
-// Semua fungsi mengembalikan nilai yang sudah di-parse (angka/boolean, bukan string).
-
 import { TB_BASE, TB_URL_CONFIGURED, TB_DEVICE_ID, TB_DEVICE_NAME } from './config'
 import { parseValue } from '../lib/format'
 
@@ -45,8 +42,6 @@ async function rawRequest(path, { token, method = 'GET', body } = {}) {
   return data
 }
 
-// ---------- Sesi ----------
-
 export function loadSession() {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY)
@@ -83,7 +78,7 @@ async function pickDevice(token, user) {
   return { id: found.id.id, name: found.label || found.name }
 }
 
-/** Login dengan akun ThingsBoard. Sesi disimpan di sessionStorage (hilang saat tab ditutup). */
+// Sesi di sessionStorage, bukan localStorage: hilang saat tab ditutup.
 export async function tbLogin(username, password) {
   if (!TB_URL_CONFIGURED) throw new TbError('VITE_TB_URL belum diisi di file .env', 0)
   let auth
@@ -107,8 +102,6 @@ export async function tbLogin(username, password) {
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
   return session
 }
-
-// ---------- Klien per perangkat ----------
 
 function latestFromTs(obj) {
   const out = {}
@@ -176,8 +169,7 @@ export function createTbClient(session, onUnauthorized) {
       await req(`${dev}/SHARED_SCOPE`, { method: 'POST', body: values })
     },
 
-    // Non-persistent: kalau perangkat offline, perintah gagal sekarang,
-    // bukan disimpan lalu dijalankan berjam-jam kemudian (PRD 3.6).
+    // Non-persistent: perintah ke perangkat offline langsung gagal, tidak antre lalu jalan berjam-jam kemudian.
     async rpc(method, params = {}) {
       return req(`/api/rpc/twoway/${deviceId}`, {
         method: 'POST',

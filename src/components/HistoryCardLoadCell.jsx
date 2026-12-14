@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Download, TrendingUp } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useThemeColors } from '../lib/hooks'
-import { AIR_LABEL, SUMBER_LABEL, detik, downloadText, gram, jam, tanggal, toCSV, waktuLengkap } from '../lib/format'
+import { SUMBER_LABEL, detik, downloadText, gram, jam, tanggal, toCSV, waktuLengkap } from '../lib/format'
 import { Badge, Button, Card, Empty } from './ui'
 
 const BATAS_SISA = 50
@@ -28,7 +28,6 @@ function Tip({ active, payload }) {
   )
 }
 
-// Varian testing (VITE_LOADCELL=true): grafik sisa makanan dari load cell.
 export default function HistoryCardLoadCell({ view, now, className }) {
   const c = useThemeColors()
   const [semua, setSemua] = useState(false)
@@ -110,7 +109,6 @@ export default function HistoryCardLoadCell({ view, now, className }) {
                   <th className="py-2 text-right font-medium">Porsi</th>
                   <th className="py-2 text-right font-medium">Sisa</th>
                   <th className="py-2 text-right font-medium">Pintu</th>
-                  <th className="py-2 pl-4 font-medium">Air</th>
                   <th className="px-5 py-2 text-right font-medium">Status</th>
                 </tr>
               </thead>
@@ -122,7 +120,6 @@ export default function HistoryCardLoadCell({ view, now, className }) {
                     <td className="py-2.5 text-right">{gram(e.porsi_g)}</td>
                     <td className="py-2.5 text-right">{gram(e.sisa_g)}</td>
                     <td className="py-2.5 text-right">{detik(e.durasi_buka_ms)}</td>
-                    <td className="py-2.5 pl-4 text-muted">{AIR_LABEL[e.air_status] || e.air_status || '–'}</td>
                     <td className="px-5 py-2.5 text-right">
                       <Badge tone={e.status_makan === 'sukses' ? 'ok' : 'bad'}>
                         {e.status_makan === 'sukses' ? 'Sukses' : 'Gagal'}

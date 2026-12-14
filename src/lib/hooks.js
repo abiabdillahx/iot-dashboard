@@ -30,7 +30,6 @@ export const EVENT_KEYS = [
   'durasi_buka_ms',
   ...(LOADCELL ? ['sisa_g'] : []),
   'sumber',
-  'air_status',
   'mode_aktif',
 ]
 
@@ -45,11 +44,6 @@ function toChart(series) {
   return [...rows.values()].sort((a, b) => a.ts - b.ts)
 }
 
-/**
- * Mengambil data perangkat secara berkala.
- * Cepat (10 detik): nilai terkini, atribut, alarm.
- * Lambat (60 detik): grafik 24 jam dan riwayat 30 hari.
- */
 export function useCatfeed(api) {
   const [data, setData] = useState({ loading: true, error: null })
   const alive = useRef(true)
@@ -112,7 +106,6 @@ export function useCatfeed(api) {
   return { ...data, refresh }
 }
 
-/** Jam yang berdetak, supaya teks "x menit lalu" ikut berubah. */
 export function useNow(ms = 30_000) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -122,7 +115,7 @@ export function useNow(ms = 30_000) {
   return now
 }
 
-/** Warna tema dari CSS variable, untuk grafik (Recharts butuh nilai warna langsung). */
+// Recharts butuh nilai warna langsung, bukan CSS variable.
 export function useThemeColors() {
   const read = () => {
     const cs = getComputedStyle(document.documentElement)

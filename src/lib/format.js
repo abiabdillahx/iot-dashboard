@@ -1,4 +1,3 @@
-// Format waktu, angka, jadwal, dan ekspor CSV.
 import { LOADCELL } from '../api/config'
 
 export function parseValue(v) {
@@ -18,10 +17,8 @@ export function startOfDay(ts) {
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** Menit sejak tengah malam -> "07:00" (format atribut). */
 export const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
 
-/** Menit sejak tengah malam -> "07.00" (format tampilan). */
 export const jamLabel = (m) => `${pad(Math.floor(m / 60))}.${pad(m % 60)}`
 
 export function jam(ts) {
@@ -53,13 +50,10 @@ export function relatif(ts, now = Date.now()) {
 const fmtNum = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
 export const angka = (v) => (v == null || Number.isNaN(Number(v)) ? '–' : fmtNum.format(Number(v)))
 export const gram = (v) => (v == null ? '–' : `${angka(v)} g`)
-/** Gram hasil perkiraan takaran waktu (bukan hasil timbang). */
 export const kiraGram = (v) => (v == null ? '–' : `± ${angka(v)} g`)
-/** Porsi: hasil timbang (varian load cell) atau perkiraan dari takaran waktu (varian normal). */
 export const porsiTeks = (v) => (LOADCELL ? gram(v) : kiraGram(v))
 export const detik = (ms) => (ms == null || Number.isNaN(Number(ms)) ? '–' : `${angka(Number(ms) / 1000)} dtk`)
 
-/** Pesan untuk RPC yang gagal sampai ke perangkat. */
 export function rpcErrorText(e) {
   if (e.status === 408 || e.status === 504) return 'Perangkat tidak menjawab dalam 5 detik. Kemungkinan sedang offline.'
   if (e.status === 409) return 'Perangkat sedang offline.'
@@ -68,7 +62,7 @@ export function rpcErrorText(e) {
 
 export const kapital = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
-export const SUMBER_LABEL = { jadwal: 'Jadwal', manual: 'Manual', failsafe: 'Failsafe' }
+export const SUMBER_LABEL = { jadwal: 'Jadwal', manual: 'Manual', failsafe: 'Failsafe', level: 'Level air' }
 
 export const AIR_LABEL = {
   penuh: 'Air diganti',
@@ -77,11 +71,7 @@ export const AIR_LABEL = {
   tidak_diganti: 'Air tidak diganti',
 }
 
-/**
- * Terima format jadwal apa pun yang juga diterima firmware:
- * [7,14,19], ["07:00","14:00"], "[7,14,19]", atau "[07:00,14:00]".
- * Hasil: menit sejak tengah malam, urut, tanpa duplikat.
- */
+// Format yang sama dengan firmware: [7,14,19], ["07:00","14:00"], atau versi string-nya.
 export function parseJadwal(v) {
   if (v == null) return []
   let arr = v
@@ -109,7 +99,6 @@ export function parseJadwal(v) {
   return [...new Set(out)].sort((a, b) => a - b)
 }
 
-/** Gabungkan deret telemetri per key menjadi baris event per timestamp. */
 export function groupEvents(series) {
   const rows = new Map()
   for (const [key, arr] of Object.entries(series || {})) {
@@ -122,7 +111,7 @@ export function groupEvents(series) {
 }
 
 export function toCSV(events) {
-  const cols = ['status_makan', 'porsi_g', 'target_porsi_g', 'durasi_buka_ms', ...(LOADCELL ? ['sisa_g'] : []), 'sumber', 'air_status', 'mode_aktif']
+  const cols = ['status_makan', 'porsi_g', 'target_porsi_g', 'durasi_buka_ms', ...(LOADCELL ? ['sisa_g'] : []), 'sumber', 'mode_aktif']
   const esc = (v) => {
     const s = v == null ? '' : String(v)
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s

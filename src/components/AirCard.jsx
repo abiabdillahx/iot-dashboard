@@ -3,7 +3,7 @@ import { WL_KOSONG, WL_PENUH } from '../api/config'
 import { AIR_LABEL, relatif } from '../lib/format'
 import { Badge, Card, Empty } from './ui'
 
-/** Nilai ADC water level -> persen terhadap batas penuh (perkiraan, sensor tidak linier). */
+// Perkiraan: sensor water level tidak linier.
 function persen(level) {
   return Math.round(Math.min(100, Math.max(0, (level / WL_PENUH) * 100)))
 }
@@ -59,7 +59,7 @@ export default function AirCard({ view, now, className }) {
           </div>
 
           <p className="text-xs text-muted">
-            Mode otomatis mengisi ulang saat level di bawah {batasKosong}%. Diperbarui {relatif(lv.ts, now)}.
+            Pompa mengisi sendiri saat level di bawah {batasKosong}%, tidak ikut jadwal. Diperbarui {relatif(lv.ts, now)}.
           </p>
 
           {isi && (

@@ -125,7 +125,7 @@ export default function ControlCard({ api, view, now, onAfterAction, className }
         <BigAction
           icon={GlassWater}
           title="Kasih minum"
-          sub="Kuras dan isi air baru"
+          sub="Isi air sampai penuh sekarang"
           onClick={() => send('kasihMinum')}
           disabled={Boolean(blocked) || busy !== null}
           loading={busy === 'kasihMinum'}

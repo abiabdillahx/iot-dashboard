@@ -7,7 +7,7 @@ import { Badge, Button, Card, Spinner, inputClass } from './ui'
 
 export default function SettingsCard({ api, view, onAfterAction, className }) {
   const toast = useToast()
-  const [form, setForm] = useState(null) // null = belum diedit, tampilkan nilai dari server
+  const [form, setForm] = useState(null)
   const [saving, setSaving] = useState(false)
 
   const serverTimes = view.jadwal.map(hhmm)
@@ -25,7 +25,6 @@ export default function SettingsCard({ api, view, onAfterAction, className }) {
   if (!Number.isInteger(porsiNum) || porsiNum < PORSI_MIN || porsiNum > PORSI_MAX)
     errors.push(`Porsi harus bilangan bulat ${PORSI_MIN} sampai ${PORSI_MAX} g.`)
 
-  // Apakah perangkat sudah memakai nilai terbaru dari server?
   const devJ = view.client.jadwal_perangkat
   const devP = view.client.porsi_g_perangkat
   const synced =

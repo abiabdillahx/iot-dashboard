@@ -1,5 +1,5 @@
-import { Droplets, History, Utensils } from 'lucide-react'
-import { AIR_LABEL, SUMBER_LABEL, angka, detik, gram, kiraGram, relatif, waktuLengkap } from '../lib/format'
+import { History, Utensils } from 'lucide-react'
+import { SUMBER_LABEL, angka, detik, gram, kiraGram, relatif, waktuLengkap } from '../lib/format'
 import { LOADCELL } from '../api/config'
 import { Badge, Card, Empty } from './ui'
 
@@ -15,7 +15,6 @@ function Stat({ label, value, sub }) {
 
 export default function LastFeedCard({ view, now, className }) {
   const e = view.events[0]
-  const air = view.latest.air_status
 
   return (
     <Card title="Pemberian terakhir" icon={History} className={className}>
@@ -72,15 +71,6 @@ export default function LastFeedCard({ view, now, className }) {
           </div>
           )}
         </>
-      )}
-      {air && (
-        <div className="mt-auto flex items-center gap-2 border-t border-line pt-3 text-[13px]">
-          <Droplets className="size-4 text-accent" aria-hidden />
-          <span className={air.value === 'gagal_isi' ? 'font-medium text-bad' : 'font-medium'}>
-            {AIR_LABEL[air.value] || air.value}
-          </span>
-          <span className="text-muted">· {relatif(air.ts, now)}</span>
-        </div>
       )}
     </Card>
   )
